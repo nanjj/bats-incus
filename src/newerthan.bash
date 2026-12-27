@@ -88,10 +88,11 @@ _modtime() {
 #   - Remote file is strictly older than the newest local file.
 #
 # Notes:
-#   - Local files that do not exist are silently skipped; only existing
-#     local files participate in the "newest" determination.
+#   - ALL local files must exist. If any local file is missing, the
+#     assertion fails with a diagnostic naming the missing file.
 #   - Comparison is non-strict (>=), so equal mtimes yield success.
-#   - Single-argument form resolves the derived basename against CWD.
+#   - Single-argument form resolves the derived basename against CWD;
+#     a missing derived basename is reported the same way.
 # ---------------------------------------------------------------------------
 newerthan() {
     if [ "$#" -lt 1 ]; then
@@ -102,13 +103,19 @@ newerthan() {
     local remote_file=$1
     shift
 
-    # Resolve the local file list. Single-argument form derives the local
-    # file from the basename of remote_file; multi-argument form uses the
-    # caller's list verbatim.
     local -a locals=("$@")
     if [ "${#locals[@]}" -eq 0 ]; then
         locals=("${remote_file##*/}")
     fi
+
+    # --- Precondition: every declared local file must exist ---
+    local f
+    for f in "${locals[@]}"; do
+        if [ ! -e "$f" ]; then
+            echo "newerthan: local file does not exist: $f" >&2
+            return 1
+        fi
+    done
 
     # --- Remote mtime ---
     local remote_time
@@ -117,19 +124,13 @@ newerthan() {
         return 1
     }
 
-    # --- Newest existing local file ---
-    local latest="" f
+    # --- Newest local file (all exist at this point) ---
+    local latest="${locals[0]}"
     for f in "${locals[@]}"; do
-        [ -e "$f" ] || continue
-        if [ -z "$latest" ] || [ "$f" -nt "$latest" ]; then
+        if [ "$f" -nt "$latest" ]; then
             latest=$f
         fi
     done
-
-    if [ -z "$latest" ]; then
-        echo "newerthan: no local file exists among: ${locals[*]}" >&2
-        return 1
-    fi
 
     # --- Compare (non-strict: equal mtimes count as "newer") ---
     local latest_time

@@ -23,22 +23,9 @@
 #   0 on success, 1 on failure (file not found or unparsable timestamp).
 # ---------------------------------------------------------------------------
 _modtime() {
-    local rfile=$1
-    local raw ts
-
-    # Extract the "Modified: <timestamp>" line from `incus file info` output.
-    raw=$(incus file info "$rfile" 2>/dev/null |
-        awk 'sub(/^Modified:[[:space:]]+/, "") { print; exit }') || return 1
-
-    [ -n "$raw" ] || return 1
-
-    # Parse the timestamp. Prefer GNU date (-d), fall back to BSD/macOS date
-    # (-j -f) for portability on macOS hosts talking to a remote Incus server.
-    ts=$(date -d "$raw" '+%s' 2>/dev/null) ||
-        ts=$(date -j -f '%Y-%m-%d %H:%M:%S %z' "$raw" '+%s' 2>/dev/null) ||
-        return 1
-
-    printf '%s\n' "$ts"
+    local instance=${1%%/*}
+    local path=/${1#*/}
+    incus exec -T "$instance" -- date -r "$path" '+%s' 2>/dev/null
 }
 
 # ---------------------------------------------------------------------------

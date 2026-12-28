@@ -15,9 +15,15 @@ setup_file() {
     touch -d '2020-01-01 00:00:00 UTC' "$BATS_FILE_TMPDIR"/old-2020-01-01
     touch -d '2024-01-01 00:00:00 UTC' "$BATS_FILE_TMPDIR"/new-2024-01-01
     incus exec "$instance" -- bash -c '
+          mkdir -p /tmp/remoted-2022-06-01
           touch -d "2022-06-01 00:00:00 UTC" /tmp/remote-2022-06-01
+          touch -r /tmp/remote-2022-06-01 /tmp/remoted-2022-06-01
+          mkdir -p /tmp/remoted-2024-01-01
           touch -d "2024-01-01 00:00:00 UTC" /tmp/remote-2024-01-01
-          touch -d "2025-01-01 00:00:00 UTC" /tmp/remote-2025-01-01'
+          touch -r /tmp/remote-2024-01-01 /tmp/remoted-2024-01-01
+          mkdir -p /tmp/remote-2025-01-01
+          touch -d "2025-01-01 00:00:00 UTC" /tmp/remote-2025-01-01
+          touch -r /tmp/remote-2025-01-01 /tmp/remoted-2025-01-01'
 }
 
 teardown_file() {
@@ -98,12 +104,16 @@ setup() {
 @test "when remote file is newer than newest local file" {
     run -0 newerthan "${instance}/tmp/remote-2025-01-01" \
         "$BATS_FILE_TMPDIR/new-2024-01-01"
+    run -0 newerthan "${instance}/tmp/remoted-2025-01-01" \
+        "$BATS_FILE_TMPDIR/new-2024-01-01"
 }
 
 @test "when remote and newest local have equal mtime (idempotent skip)" {
     # Equal mtime must yield success so `newerthan … || push` does not
     # re-push an already-synchronized file.
     run -0 newerthan "${instance}/tmp/remote-2024-01-01" \
+        "$BATS_FILE_TMPDIR/new-2024-01-01"
+    run -0 newerthan "${instance}/tmp/remoted-2024-01-01" \
         "$BATS_FILE_TMPDIR/new-2024-01-01"
 }
 

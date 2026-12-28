@@ -43,8 +43,6 @@ scripts directly, but why introduce BATS?
 
 - `bash`
 - `incus` CLI with access to an Incus daemon (local or remote)
-- `awk`
-- `date` (GNU; remote-timestamp parsing falls back to BSD/macOS `date -j -f`)
 - `bats-core >= 1.5` (to run `.bats` files)
 - Optional, for the library's own test suite: `bats-support`, `bats-assert`
 
@@ -242,4 +240,3 @@ since the last run.
 ## License
 
 Apache-2.0. See [`LICENSE`](LICENSE) for the full text.
-

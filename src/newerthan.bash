@@ -20,7 +20,7 @@
 #   Unix epoch seconds.
 #
 # Returns:
-#   0 on success, 1 on failure (file not found or unparsable timestamp).
+#   0 on success, 1 on failure (file not found, or incus exec failed).
 # ---------------------------------------------------------------------------
 _modtime() {
     local instance=${1%%/*}

@@ -21,7 +21,7 @@ setup_file() {
           mkdir -p /tmp/remoted-2024-01-01
           touch -d "2024-01-01 00:00:00 UTC" /tmp/remote-2024-01-01
           touch -r /tmp/remote-2024-01-01 /tmp/remoted-2024-01-01
-          mkdir -p /tmp/remote-2025-01-01
+          mkdir -p /tmp/remoted-2025-01-01
           touch -d "2025-01-01 00:00:00 UTC" /tmp/remote-2025-01-01
           touch -r /tmp/remote-2025-01-01 /tmp/remoted-2025-01-01'
 }

@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
-# bats-incus: BATS assertions for Incus instances
 #
 # Provides the `newerthan` assertion: check whether a file inside an
 # Incus instance is at least as new as the newest of a set of local files.
-# Intended for use in the idiom:
-#
-#     newerthan <instance>/<path> <local_file>... || \
-#         incus file push <local_file> <instance>/<path>
 
 # ---------------------------------------------------------------------------
 # Private helper: _modtime
@@ -50,40 +45,10 @@ _modtime() {
 #     # equivalent to:
 #     newerthan myct/etc/nginx/nginx.conf nginx.conf
 #
-# Multi-argument form:
-#   When one or more local files are given, they are used verbatim. The
-#   basename of remote_file is NOT added automatically: the caller's
-#   explicit list is authoritative. This keeps behavior predictable when
-#   the local file lives elsewhere or intentionally differs in name.
-#
-# Semantics:
-#   Computes the mtime of the remote file and of the newest existing local
-#   file. Returns 0 if remote_mtime >= newest_local_mtime, 1 otherwise.
-#
-#   Equal mtimes are treated as "not older": the remote copy is assumed to
-#   be up to date, so the caller's `||` branch is skipped. This keeps the
-#   common `newerthan ... || push` idiom idempotent.
-#
-# Typical usage:
-#   newerthan myct/etc/config ./config ||
-#       incus file push ./config myct/etc/config
-#
-# Error behavior (all return 1 with a diagnostic on stderr):
-#   - No arguments at all (usage).
-#   - Remote file cannot be read (missing or unparsable mtime).
-#   - No local file exists among the resolved local files.
-#   - Remote file is strictly older than the newest local file.
-#
-# Notes:
-#   - ALL local files must exist. If any local file is missing, the
-#     assertion fails with a diagnostic naming the missing file.
-#   - Comparison is non-strict (>=), so equal mtimes yield success.
-#   - Single-argument form resolves the derived basename against CWD;
-#     a missing derived basename is reported the same way.
 # ---------------------------------------------------------------------------
 newerthan() {
     if [ "$#" -lt 1 ]; then
-        echo "newerthan: usage: newerthan <remote_file> [local_file]..." >&2
+        echo "newerthan: usage: newerthan <remote_file> [local_file]..." >&3
         return 1
     fi
 
@@ -99,7 +64,7 @@ newerthan() {
     local f
     for f in "${locals[@]}"; do
         if [ ! -e "$f" ]; then
-            echo "newerthan: local file does not exist: $f" >&2
+            echo "newerthan: local file does not exist: $f" >&3
             return 1
         fi
     done
@@ -107,7 +72,7 @@ newerthan() {
     # --- Remote mtime ---
     local remote_time
     remote_time=$(_modtime "$remote_file") || {
-        echo "newerthan: cannot read remote file time: $remote_file" >&2
+        echo "newerthan: cannot read remote file time: $remote_file" >&3
         return 1
     }
 
@@ -122,7 +87,7 @@ newerthan() {
     # --- Compare (non-strict: equal mtimes count as "newer") ---
     local latest_time
     latest_time=$(date -r "$latest" '+%s') || {
-        echo "newerthan: cannot stat local file: $latest" >&2
+        echo "newerthan: cannot stat local file: $latest" >&3
         return 1
     }
 
@@ -130,6 +95,6 @@ newerthan() {
         return 0
     fi
 
-    echo "newerthan: $remote_file (mtime=$remote_time) is OLDER than $latest (mtime=$latest_time)" >&2
+    echo "newerthan: $remote_file (mtime=$remote_time) is OLDER than $latest (mtime=$latest_time)" >&3
     return 1
 }
